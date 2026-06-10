@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+{% block title %}Dashboard — EVENTIFY{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- ---- Stat cards ---- -->
+<div class="row g-3 mb-4">
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card" style="background:linear-gradient(135deg,#7c3aed,#4f46e5);">
+      <div class="stat-number">{{ all_events|length }}</div>
+      <div class="stat-label"><i class="bi bi-calendar-event me-1"></i>Total Events</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card" style="background:linear-gradient(135deg,#0891b2,#0284c7);">
+      <div class="stat-number">{{ upcoming|length }}</div>
+      <div class="stat-label"><i class="bi bi-clock me-1"></i>Upcoming</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card" style="background:linear-gradient(135deg,#059669,#10b981);">
+      <div class="stat-number">{{ total_guests }}</div>
+      <div class="stat-label"><i class="bi bi-people me-1"></i>Total Guests</div>
+    </div>
+  </div>
+  <div class="col-sm-6 col-lg-3">
+    <div class="stat-card" style="background:linear-gradient(135deg,#d97706,#f59e0b);">
+      <div class="stat-number">{{ total_confirmed }}</div>
+      <div class="stat-label"><i class="bi bi-check2-circle me-1"></i>Confirmed RSVPs</div>
+    </div>
+  </div>
+</div>
+
+<!-- ---- Upcoming Events ---- -->
+<div class="card mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between py-3">
+    <span><i class="bi bi-calendar-check me-2 text-primary"></i>Upcoming Events</span>
+    <a href="{{ url_for('create_event') }}" class="btn btn-primary btn-sm">
+      <i class="bi bi-plus-lg me-1"></i>New Event
+    </a>
+  </div>
+  <div class="card-body p-0">
+    {% if upcoming %}
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Date & Time</th>
+            <th>Venue</th>
+            <th>Guests</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for event in upcoming %}
+          <tr>
+            <td class="fw-semibold">{{ event.title }}</td>
+            <td>
+              <span class="event-date-badge">
+                {{ event.date.strftime('%d %b %Y') }}
+              </span>
+              {% if event.time %}
+                <small class="text-muted ms-1">{{ event.time.strftime('%I:%M %p') }}</small>
+              {% endif %}
+            </td>
+            <td class="text-muted">{{ event.venue }}</td>
+            <td>
+              <span class="text-success fw-semibold">{{ event.confirmed_count }}</span>
+              <span class="text-muted">/ {{ event.guest_count }}</span>
+            </td>
+            <td>
+              <span class="badge badge-{{ event.status }}">{{ event.status|title }}</span>
+            </td>
+            <td class="text-end">
+              <a href="{{ url_for('event_detail', event_id=event.id) }}"
+                 class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-eye"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-calendar-x" style="font-size:2.5rem;opacity:.3;"></i>
+      <p class="mt-2 mb-3">No upcoming events yet.</p>
+      <a href="{{ url_for('create_event') }}" class="btn btn-primary btn-sm">
+        Create your first event
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ---- Past / Cancelled Events ---- -->
+{% if past %}
+<div class="card">
+  <div class="card-header py-3">
+    <i class="bi bi-archive me-2 text-muted"></i>Past & Cancelled Events
+  </div>
+  <div class="card-body p-0">
+    <div class="table-responsive">
+      <table class="table table-hover mb-0">
+        <thead>
+          <tr>
+            <th>Event</th>
+            <th>Date</th>
+            <th>Venue</th>
+            <th>Total Guests</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for event in past %}
+          <tr class="text-muted">
+            <td>{{ event.title }}</td>
+            <td>{{ event.date.strftime('%d %b %Y') }}</td>
+            <td>{{ event.venue }}</td>
+            <td>{{ event.guest_count }}</td>
+            <td>
+              <span class="badge badge-{{ event.status }}">{{ event.status|title }}</span>
+            </td>
+            <td class="text-end">
+              <a href="{{ url_for('event_detail', event_id=event.id) }}"
+                 class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-eye"></i>
+              </a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}

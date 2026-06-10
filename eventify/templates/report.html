@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% block title %}Report — {{ event.title }}{% endblock %}
+{% block page_title %}Event Report{% endblock %}
+
+{% block extra_head %}
+<style>
+  @media print {
+    #sidebar, .topbar, .no-print { display: none !important; }
+    #main-content { margin-left: 0 !important; }
+    .card { box-shadow: none !important; border: 1px solid #ddd !important; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+
+<div class="d-flex align-items-center justify-content-between mb-4 no-print">
+  <div class="d-flex align-items-center gap-2">
+    <a href="{{ url_for('event_detail', event_id=event.id) }}"
+       class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-arrow-left me-1"></i>Back
+    </a>
+    <span class="fw-semibold text-muted">Event Summary Report</span>
+  </div>
+  <button class="btn btn-outline-primary btn-sm" onclick="window.print()">
+    <i class="bi bi-printer me-1"></i>Print / Save PDF
+  </button>
+</div>
+
+<!-- Report Header -->
+<div class="card mb-4">
+  <div class="card-body p-4">
+    <div class="d-flex justify-content-between align-items-start">
+      <div>
+        <h2 class="fw-bold mb-1">{{ event.title }}</h2>
+        <p class="text-muted mb-0">Organised by {{ current_user.username }}</p>
+      </div>
+      <div class="text-end">
+        <div class="fw-semibold">{{ event.date.strftime('%A, %d %B %Y') }}</div>
+        <div class="text-muted small">
+          {% if event.time %}{{ event.time.strftime('%I:%M %p') }}{% endif %}
+        </div>
+        <span class="badge badge-{{ event.status }} mt-1">{{ event.status|title }}</span>
+      </div>
+    </div>
+
+    <hr />
+
+    <div class="row text-center">
+      <div class="col-md-3">
+        <div class="text-muted small">Venue</div>
+        <div class="fw-semibold">{{ event.venue }}</div>
+      </div>
+      <div class="col-md-3">
+        <div class="text-muted small">Capacity</div>
+        <div class="fw-semibold">{{ event.capacity or 'Unlimited' }}</div>
+      </div>
+      <div class="col-md-3">
+        <div class="text-muted small">Total Invited</div>
+        <div class="fw-semibold">{{ event.guest_count }}</div>
+      </div>
+      <div class="col-md-3">
+        <div class="text-muted small">Report Generated</div>
+        <div class="fw-semibold small">{{ generated }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RSVP Stats -->
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card text-center">
+      <div class="card-body py-4">
+        <div style="font-size:2.5rem;font-weight:700;color:#059669;">{{ confirmed|length }}</div>
+        <div class="text-muted">Confirmed</div>
+        <div class="text-muted small">
+          {{ ((confirmed|length / event.guest_count * 100)|round(1)) if event.guest_count else 0 }}%
+          of total
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-center">
+      <div class="card-body py-4">
+        <div style="font-size:2.5rem;font-weight:700;color:#d97706;">{{ pending|length }}</div>
+        <div class="text-muted">Pending</div>
+        <div class="text-muted small">Awaiting response</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card text-center">
+      <div class="card-body py-4">
+        <div style="font-size:2.5rem;font-weight:700;color:#dc2626;">{{ declined|length }}</div>
+        <div class="text-muted">Declined</div>
+        <div class="text-muted small">Will not attend</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if event.description %}
+<div class="card mb-4">
+  <div class="card-header py-3"><i class="bi bi-info-circle me-2"></i>Event Description</div>
+  <div class="card-body"><p class="mb-0 text-muted">{{ event.description }}</p></div>
+</div>
+{% endif %}
+
+<!-- Guest tables -->
+{% for group, label, color in [(confirmed, 'Confirmed Guests', 'success'),
+                                (pending,   'Pending Guests',   'warning'),
+                                (declined,  'Declined Guests',  'danger')] %}
+{% if group %}
+<div class="card mb-4">
+  <div class="card-header py-3 text-{{ color }}">
+    <i class="bi bi-{% if color == 'success' %}check-circle{% elif color == 'warning' %}hourglass-split{% else %}x-circle{% endif %} me-2"></i>
+    {{ label }} ({{ group|length }})
+  </div>
+  <div class="card-body p-0">
+    <table class="table mb-0">
+      <thead>
+        <tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th></tr>
+      </thead>
+      <tbody>
+        {% for g in group %}
+        <tr>
+          <td class="text-muted small">{{ loop.index }}</td>
+          <td>{{ g.name }}</td>
+          <td class="text-muted">{{ g.email or '—' }}</td>
+          <td class="text-muted">{{ g.phone or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endfor %}
+
+<div class="text-center text-muted small py-3 no-print">
+  <i class="bi bi-shield-check me-1"></i>
+  Generated by EVENTIFY — {{ generated }}
+</div>
+
+{% endblock %}

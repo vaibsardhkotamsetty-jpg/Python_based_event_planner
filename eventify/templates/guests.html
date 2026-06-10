@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+{% block title %}Guests — {{ event.title }}{% endblock %}
+{% block page_title %}Guest Management{% endblock %}
+
+{% block content %}
+
+<div class="d-flex align-items-center gap-2 mb-4">
+  <a href="{{ url_for('event_detail', event_id=event.id) }}"
+     class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i>Back to Event
+  </a>
+  <span class="fw-semibold text-muted">{{ event.title }}</span>
+</div>
+
+<div class="row g-4">
+
+  <!-- Add guest form -->
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header py-3">
+        <i class="bi bi-person-plus me-2 text-primary"></i>Add Guest
+      </div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('manage_guests', event_id=event.id) }}">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Full Name <span class="text-danger">*</span></label>
+            <input type="text" name="name" class="form-control"
+                   placeholder="e.g. Priya Sharma" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email</label>
+            <input type="email" name="email" class="form-control"
+                   placeholder="priya@example.com" />
+          </div>
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Phone</label>
+            <input type="tel" name="phone" class="form-control"
+                   placeholder="+91 9876543210" />
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-plus-lg me-1"></i>Add to Guest List
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- RSVP Summary card -->
+    <div class="card mt-4">
+      <div class="card-header py-3">
+        <i class="bi bi-pie-chart me-2 text-primary"></i>RSVP Summary
+      </div>
+      <div class="card-body">
+        {% set total = guests|length %}
+        {% set confirmed = guests|selectattr('rsvp_status','equalto','confirmed')|list|length %}
+        {% set declined  = guests|selectattr('rsvp_status','equalto','declined') |list|length %}
+        {% set pending   = guests|selectattr('rsvp_status','equalto','pending')  |list|length %}
+
+        <div class="mb-2 d-flex justify-content-between">
+          <span>Total Invited</span><strong>{{ total }}</strong>
+        </div>
+        <div class="mb-2 d-flex justify-content-between">
+          <span class="text-success">Confirmed</span><strong>{{ confirmed }}</strong>
+        </div>
+        <div class="mb-2 d-flex justify-content-between">
+          <span class="text-danger">Declined</span><strong>{{ declined }}</strong>
+        </div>
+        <div class="mb-0 d-flex justify-content-between">
+          <span class="text-warning">Pending</span><strong>{{ pending }}</strong>
+        </div>
+
+        {% if event.capacity %}
+        <hr />
+        <div class="progress" style="height:8px;">
+          <div class="progress-bar bg-success"
+               style="width:{{ [(confirmed / event.capacity * 100), 100]|min|int }}%">
+          </div>
+        </div>
+        <small class="text-muted">{{ confirmed }} / {{ event.capacity }} capacity</small>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Guest list table -->
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header d-flex align-items-center justify-content-between py-3">
+        <span><i class="bi bi-list-ul me-2 text-primary"></i>
+          Guest List <span class="badge bg-secondary ms-1">{{ guests|length }}</span>
+        </span>
+        <!-- Search filter -->
+        <input type="text" id="guestSearch" class="form-control form-control-sm w-auto"
+               placeholder="Search guests..." onkeyup="filterGuests()" />
+      </div>
+
+      <div class="card-body p-0">
+        {% if guests %}
+        <div class="table-responsive">
+          <table class="table table-hover mb-0" id="guestTable">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>RSVP</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for guest in guests %}
+              <tr>
+                <td class="text-muted small">{{ loop.index }}</td>
+                <td class="fw-semibold">{{ guest.name }}</td>
+                <td class="text-muted small">{{ guest.email or '—' }}</td>
+                <td class="text-muted small">{{ guest.phone or '—' }}</td>
+                <td>
+                  <span class="badge badge-{{ guest.rsvp_status }}">
+                    {{ guest.rsvp_status|title }}
+                  </span>
+                </td>
+                <td>
+                  <div class="d-flex gap-1">
+                    <!-- RSVP update -->
+                    <div class="dropdown">
+                      <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                              data-bs-toggle="dropdown">
+                        RSVP
+                      </button>
+                      <ul class="dropdown-menu">
+                        {% for status in ['confirmed', 'pending', 'declined'] %}
+                        <li>
+                          <form method="POST"
+                                action="{{ url_for('update_rsvp', event_id=event.id, guest_id=guest.id) }}">
+                            <input type="hidden" name="rsvp_status" value="{{ status }}" />
+                            <button type="submit"
+                                    class="dropdown-item {% if guest.rsvp_status == status %}fw-bold{% endif %}">
+                              {% if guest.rsvp_status == status %}
+                                <i class="bi bi-check2 me-1 text-success"></i>
+                              {% endif %}
+                              {{ status|title }}
+                            </button>
+                          </form>
+                        </li>
+                        {% endfor %}
+                      </ul>
+                    </div>
+
+                    <!-- Remove guest -->
+                    <form method="POST"
+                          action="{{ url_for('remove_guest', event_id=event.id, guest_id=guest.id) }}"
+                          onsubmit="return confirm('Remove {{ guest.name }} from the guest list?')">
+                      <button type="submit" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-trash"></i>
+                      </button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5 text-muted">
+          <i class="bi bi-person-x" style="font-size:2.5rem;opacity:.3;"></i>
+          <p class="mt-2">No guests added yet. Use the form on the left to add guests.</p>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function filterGuests() {
+  const q = document.getElementById('guestSearch').value.toLowerCase();
+  document.querySelectorAll('#guestTable tbody tr').forEach(row => {
+    row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}

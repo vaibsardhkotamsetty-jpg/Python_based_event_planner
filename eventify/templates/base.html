@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}EVENTIFY{% endblock %}</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet" />
+
+  <style>
+    :root {
+      --sidebar-bg:   #1e1b4b;
+      --sidebar-hover:#2d2a6e;
+      --accent:       #7c3aed;
+      --accent-light: #ede9fe;
+      --text-muted-light: #94a3b8;
+    }
+
+    body { background: #f8f7ff; font-family: 'Segoe UI', sans-serif; }
+
+    /* ---- Sidebar ---- */
+    #sidebar {
+      width: 240px; min-height: 100vh;
+      background: var(--sidebar-bg);
+      display: flex; flex-direction: column;
+      position: fixed; top: 0; left: 0; z-index: 100;
+    }
+    .sidebar-brand {
+      padding: 1.5rem 1.25rem 1rem;
+      font-size: 1.4rem; font-weight: 700;
+      color: #fff; letter-spacing: 1px;
+      border-bottom: 1px solid rgba(255,255,255,.1);
+    }
+    .sidebar-brand span { color: #a78bfa; }
+    .sidebar-nav { flex: 1; padding: .75rem 0; }
+    .sidebar-nav .nav-link {
+      color: var(--text-muted-light);
+      padding: .65rem 1.25rem; border-radius: 8px;
+      margin: 2px 8px; display: flex; align-items: center; gap: .7rem;
+      transition: background .15s, color .15s;
+    }
+    .sidebar-nav .nav-link:hover,
+    .sidebar-nav .nav-link.active {
+      background: var(--sidebar-hover); color: #fff;
+    }
+    .sidebar-nav .nav-link i { font-size: 1.1rem; }
+    .sidebar-footer {
+      padding: 1rem 1.25rem;
+      border-top: 1px solid rgba(255,255,255,.1);
+      color: var(--text-muted-light); font-size: .8rem;
+    }
+
+    /* ---- Main content ---- */
+    #main-content { margin-left: 240px; min-height: 100vh; }
+    .topbar {
+      background: #fff;
+      border-bottom: 1px solid #e5e7eb;
+      padding: .75rem 1.5rem;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .topbar .page-title { font-weight: 600; font-size: 1.1rem; color: #1e1b4b; }
+    .content-area { padding: 1.75rem; }
+
+    /* ---- Cards ---- */
+    .card { border: none; box-shadow: 0 1px 4px rgba(0,0,0,.07); border-radius: 12px; }
+    .card-header { background: #fff; border-bottom: 1px solid #f0f0f0; font-weight: 600; }
+
+    /* ---- Stat cards ---- */
+    .stat-card { border-radius: 12px; padding: 1.25rem 1.5rem; color: #fff; }
+    .stat-card .stat-number { font-size: 2rem; font-weight: 700; }
+    .stat-card .stat-label  { font-size: .85rem; opacity: .85; }
+
+    /* ---- Status badges ---- */
+    .badge-upcoming  { background: #ede9fe; color: #5b21b6; }
+    .badge-ongoing   { background: #d1fae5; color: #065f46; }
+    .badge-completed { background: #e5e7eb; color: #374151; }
+    .badge-cancelled { background: #fee2e2; color: #991b1b; }
+    .badge-confirmed { background: #d1fae5; color: #065f46; }
+    .badge-declined  { background: #fee2e2; color: #991b1b; }
+    .badge-pending   { background: #fef3c7; color: #92400e; }
+
+    /* ---- Buttons ---- */
+    .btn-primary   { background: var(--accent); border-color: var(--accent); }
+    .btn-primary:hover { background: #6d28d9; border-color: #6d28d9; }
+    .btn-outline-primary { color: var(--accent); border-color: var(--accent); }
+    .btn-outline-primary:hover { background: var(--accent); }
+
+    /* ---- Auth pages ---- */
+    .auth-wrapper {
+      min-height: 100vh; display: flex; align-items: center;
+      justify-content: center; background: linear-gradient(135deg, #1e1b4b 0%, #4338ca 100%);
+    }
+    .auth-card { width: 100%; max-width: 420px; border-radius: 16px; }
+    .auth-brand { font-size: 1.6rem; font-weight: 700; color: #1e1b4b; }
+    .auth-brand span { color: var(--accent); }
+
+    /* ---- Tables ---- */
+    .table thead th { background: #f8f7ff; font-weight: 600; font-size: .875rem; }
+    .table tbody tr:hover { background: #faf9ff; }
+
+    /* ---- Misc ---- */
+    .event-date-badge {
+      background: var(--accent-light); color: var(--accent);
+      border-radius: 8px; padding: .25rem .6rem; font-size: .8rem; font-weight: 600;
+    }
+    @media (max-width: 768px) {
+      #sidebar { display: none; }
+      #main-content { margin-left: 0; }
+    }
+  </style>
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+{% if current_user.is_authenticated %}
+<!-- ===== SIDEBAR ===== -->
+<nav id="sidebar">
+  <div class="sidebar-brand">EVENT<span>IFY</span></div>
+  <div class="sidebar-nav">
+    <ul class="nav flex-column">
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}"
+           href="{{ url_for('dashboard') }}">
+          <i class="bi bi-grid-1x2"></i> Dashboard
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'create_event' %}active{% endif %}"
+           href="{{ url_for('create_event') }}">
+          <i class="bi bi-plus-circle"></i> Create Event
+        </a>
+      </li>
+      <li class="nav-item mt-3">
+        <small class="text-uppercase px-3" style="color:#4a4776;font-size:.7rem;letter-spacing:1px;">Account</small>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link" href="{{ url_for('logout') }}">
+          <i class="bi bi-box-arrow-right"></i> Sign Out
+        </a>
+      </li>
+    </ul>
+  </div>
+  <div class="sidebar-footer">
+    <i class="bi bi-person-circle me-1"></i> {{ current_user.username }}
+  </div>
+</nav>
+
+<!-- ===== MAIN ===== -->
+<div id="main-content">
+  <div class="topbar">
+    <span class="page-title">{% block page_title %}EVENTIFY{% endblock %}</span>
+    <div class="d-flex align-items-center gap-2">
+      <span class="text-muted small">{{ current_user.email }}</span>
+    </div>
+  </div>
+
+  <div class="content-area">
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+            <i class="bi bi-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-triangle{% elif category == 'warning' %}exclamation-circle{% else %}info-circle{% endif %} me-2"></i>
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </div>
+</div>
+
+{% else %}
+<!-- Auth pages — no sidebar -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div style="position:fixed;top:1rem;right:1rem;z-index:9999;min-width:300px;">
+      {% for category, message in messages %}
+        <div class="alert alert-{{ category }} alert-dismissible fade show shadow">
+          {{ message }}
+          <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% block extra_scripts %}{% endblock %}
+</body>
+</html>

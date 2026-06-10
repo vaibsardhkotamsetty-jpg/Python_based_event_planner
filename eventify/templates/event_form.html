@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Event — EVENTIFY{% endblock %}
+{% block page_title %}{{ action }} Event{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Back
+      </a>
+      <h5 class="mb-0 fw-semibold">
+        {% if action == 'Create' %}
+          <i class="bi bi-plus-circle text-primary me-2"></i>Create New Event
+        {% else %}
+          <i class="bi bi-pencil text-primary me-2"></i>Edit Event
+        {% endif %}
+      </h5>
+    </div>
+
+    <div class="card">
+      <div class="card-body p-4">
+        <form method="POST">
+
+          <!-- Title -->
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Event Title <span class="text-danger">*</span></label>
+            <input type="text" name="title" class="form-control form-control-lg"
+                   placeholder="e.g. Annual Tech Conference 2025"
+                   value="{{ event.title if event else '' }}" required />
+          </div>
+
+          <!-- Description -->
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Description</label>
+            <textarea name="description" class="form-control" rows="3"
+                      placeholder="Describe the event, agenda, dress code, etc.">{{ event.description if event else '' }}</textarea>
+          </div>
+
+          <!-- Date & Time -->
+          <div class="row g-3 mb-4">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Date <span class="text-danger">*</span></label>
+              <input type="date" name="date" class="form-control"
+                     value="{{ event.date.strftime('%Y-%m-%d') if event else '' }}" required />
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Time</label>
+              <input type="time" name="time" class="form-control"
+                     value="{{ event.time.strftime('%H:%M') if event and event.time else '' }}" />
+            </div>
+          </div>
+
+          <!-- Venue & Capacity -->
+          <div class="row g-3 mb-4">
+            <div class="col-md-8">
+              <label class="form-label fw-semibold">Venue <span class="text-danger">*</span></label>
+              <input type="text" name="venue" class="form-control"
+                     placeholder="e.g. Grand Ballroom, Hyderabad Convention Centre"
+                     value="{{ event.venue if event else '' }}" required />
+            </div>
+            <div class="col-md-4">
+              <label class="form-label fw-semibold">Capacity</label>
+              <input type="number" name="capacity" class="form-control" min="1"
+                     placeholder="Unlimited"
+                     value="{{ event.capacity if event and event.capacity else '' }}" />
+              <div class="form-text">Leave blank for unlimited.</div>
+            </div>
+          </div>
+
+          <!-- Status (edit only) -->
+          {% if action == 'Edit' %}
+          <div class="mb-4">
+            <label class="form-label fw-semibold">Status</label>
+            <select name="status" class="form-select">
+              {% for s in ['upcoming', 'ongoing', 'completed', 'cancelled'] %}
+              <option value="{{ s }}" {% if event.status == s %}selected{% endif %}>
+                {{ s|title }}
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+
+          <!-- Actions -->
+          <div class="d-flex gap-2 pt-2">
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-{% if action == 'Create' %}plus-lg{% else %}check-lg{% endif %} me-1"></i>
+              {{ action }} Event
+            </button>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
